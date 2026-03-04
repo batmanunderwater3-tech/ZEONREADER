@@ -1,0 +1,3160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>ZEONREADER - Read Manga Online</title>
+    <!-- Favicon / Logo on tab - ZR logo matching site style -->
+    <link rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%2300f2fe;stop-opacity:1' /%3E%3Cstop offset='100%25' style='stop-color:%234facfe;stop-opacity:1' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' fill='%230b0b0b'/%3E%3Ctext x='6' y='24' font-family='Arial' font-size='20' fill='url(%23grad)' font-weight='bold' transform='rotate(10 16 16)'%3EZR%3C/text%3E%3C/svg%3E">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        :root {
+            --primary: #00f2fe;
+            --primary-dark: #4facfe;
+            --bg: #0b0b0b;
+            --bg-card: #1a1a1a;
+            --bg-nav: #0f0f0f;
+            --border: #2a2a2a;
+            --text: #ffffff;
+            --text-secondary: #888888;
+            --success: #00ff88;
+            --danger: #ff4d4d;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Animated Background */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .animated-bg span {
+            position: absolute;
+            font-size: clamp(60px, 15vw, 120px);
+            color: rgba(255,255,255,0.03);
+            font-weight: 800;
+            white-space: nowrap;
+            animation: float 20s linear infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateX(-100%) rotate(15deg); }
+            100% { transform: translateX(100vw) rotate(15deg); }
+        }
+
+        /* Logo */
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 800;
+            color: white;
+            transform: rotate(10deg);
+            box-shadow: 0 4px 15px rgba(0,242,254,0.3);
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        .logo-text {
+            font-size: 18px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            white-space: nowrap;
+        }
+
+        @media (min-width: 768px) {
+            .logo-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 22px;
+            }
+            .logo-text {
+                font-size: 22px;
+            }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 4px 15px rgba(0,242,254,0.3); }
+            50% { box-shadow: 0 4px 25px rgba(79,172,254,0.5); }
+        }
+
+        /* Navigation */
+        nav {
+            background: var(--bg-nav);
+            border-bottom: 1px solid var(--border);
+            padding: 8px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Search Box - Minimal */
+        .search-box {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            max-width: 400px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 16px;
+            padding-right: 45px;
+            border-radius: 30px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            height: 40px;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .search-box button {
+            position: absolute;
+            right: 4px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: var(--primary);
+            color: black;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .search-box button:hover {
+            transform: scale(1.05);
+            background: var(--primary-dark);
+        }
+
+        /* Three Dots Menu */
+        .menu-container {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .menu-dots {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--primary);
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .menu-dots:hover {
+            background: var(--border);
+        }
+
+        .menu-dropdown {
+            position: absolute;
+            top: 45px;
+            right: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            min-width: 180px;
+            display: none;
+            z-index: 1001;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .menu-dropdown.show {
+            display: block;
+        }
+
+        .menu-item {
+            padding: 12px 16px;
+            color: var(--text);
+            cursor: pointer;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+        }
+
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .menu-item:hover {
+            background: var(--border);
+            color: var(--primary);
+        }
+
+        .menu-item.active {
+            color: var(--primary);
+            background: rgba(0,242,254,0.1);
+        }
+
+        .menu-item.bookmark {
+            color: var(--primary);
+        }
+
+        .menu-item.admin {
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+
+        /* User Info / Profile */
+        .user-info {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .profile-container {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .profile-pfp {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            object-fit: cover;
+            background: var(--bg-card);
+        }
+
+        .profile-dropdown {
+            position: absolute;
+            top: 42px;
+            right: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            min-width: 160px;
+            display: none;
+            z-index: 1001;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .profile-dropdown.show {
+            display: block;
+        }
+
+        .profile-dropdown-item {
+            padding: 10px 14px;
+            color: var(--text);
+            cursor: pointer;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .profile-dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .profile-dropdown-item:hover {
+            background: var(--border);
+            color: var(--primary);
+        }
+
+        .profile-dropdown-item.logout {
+            color: var(--danger);
+        }
+
+        .profile-dropdown-item.logout:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn {
+            padding: 8px 14px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.2s;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: black;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,242,254,0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0,242,254,0.1);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Banner Slider with Swipe */
+        .banner-slider {
+            position: relative;
+            height: 280px;
+            overflow: hidden;
+            margin: 20px 0;
+            touch-action: pan-y pinch-zoom;
+        }
+
+        @media (min-width: 768px) {
+            .banner-slider {
+                height: 380px;
+                margin: 30px 0;
+            }
+        }
+
+        .slider-container {
+            display: flex;
+            transition: transform 0.3s ease-out;
+            height: 100%;
+            cursor: grab;
+            user-select: none;
+        }
+
+        .slider-container:active {
+            cursor: grabbing;
+            transition: none;
+        }
+
+        .slider-slide {
+            min-width: 100%;
+            position: relative;
+            pointer-events: auto;
+        }
+
+        .slider-slide::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 100%);
+            z-index: 1;
+        }
+
+        .slide-bg {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            pointer-events: none;
+        }
+
+        .slide-content {
+            position: relative;
+            z-index: 2;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            gap: 20px;
+            pointer-events: none;
+        }
+
+        .slide-content * {
+            pointer-events: auto;
+        }
+
+        .slide-cover {
+            width: 100px;
+            height: 140px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        @media (min-width: 768px) {
+            .slide-cover {
+                width: 180px;
+                height: 240px;
+            }
+        }
+
+        .slide-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .slide-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .slide-info h2 {
+            font-size: clamp(18px, 5vw, 32px);
+            margin-bottom: 8px;
+            color: var(--primary);
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .slide-info p {
+            display: none;
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        @media (min-width: 768px) {
+            .slide-info p {
+                display: block;
+            }
+        }
+
+        .slider-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .slider-btn:hover {
+            background: var(--primary);
+        }
+
+        .slider-prev { left: 10px; }
+        .slider-next { right: 10px; }
+
+        .slider-dots {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 3;
+        }
+
+        .slider-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .slider-dot.active {
+            background: var(--primary);
+            width: 24px;
+            border-radius: 4px;
+        }
+
+        /* Swipe indicator */
+        .swipe-indicator {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            z-index: 4;
+            backdrop-filter: blur(5px);
+            border: 1px solid var(--border);
+            animation: fadeOut 3s forwards;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .section-header h2 {
+            font-size: 20px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-header h2::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 50%;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+        }
+
+        .view-all {
+            font-size: 14px;
+            cursor: pointer;
+            color: var(--primary);
+        }
+
+        /* Manga Grid */
+        .manga-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        @media (min-width: 768px) {
+            .manga-grid {
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+                gap: 20px;
+            }
+        }
+
+        .manga-card {
+            background: var(--bg-card);
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .manga-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 5px 20px rgba(0,242,254,0.2);
+        }
+
+        .manga-cover {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+
+        @media (min-width: 768px) {
+            .manga-cover {
+                height: 220px;
+            }
+        }
+
+        .manga-info {
+            padding: 10px;
+        }
+
+        .manga-title {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .manga-meta {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+            font-size: 11px;
+        }
+
+        .manga-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: var(--primary);
+            color: black;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        /* Detail Page */
+        .detail-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin: 20px 0;
+        }
+
+        @media (min-width: 768px) {
+            .detail-container {
+                flex-direction: row;
+                gap: 30px;
+                padding: 30px;
+            }
+        }
+
+        .detail-cover {
+            width: 180px;
+            height: 240px;
+            border-radius: 8px;
+            overflow: hidden;
+            flex-shrink: 0;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 768px) {
+            .detail-cover {
+                width: 220px;
+                height: 300px;
+                margin: 0;
+            }
+        }
+
+        .detail-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .detail-info {
+            flex: 1;
+            text-align: center;
+        }
+
+        @media (min-width: 768px) {
+            .detail-info {
+                text-align: left;
+            }
+        }
+
+        .detail-info h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .detail-meta {
+            display: flex;
+            gap: 15px;
+            margin: 15px 0;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+            justify-content: center;
+            font-size: 13px;
+        }
+
+        @media (min-width: 768px) {
+            .detail-meta {
+                justify-content: flex-start;
+            }
+        }
+
+        .detail-desc {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: 15px 0;
+            font-size: 14px;
+            text-align: left;
+        }
+
+        .chapters-list {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .chapters-list h2 {
+            margin-bottom: 15px;
+            color: var(--primary);
+            font-size: 18px;
+        }
+
+        .chapter-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .chapter-item:hover {
+            background: var(--border);
+        }
+
+        /* Profile Page */
+        .profile-page {
+            background: var(--bg-card);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            max-width: 500px;
+            margin: 20px auto;
+        }
+
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .profile-page-pfp {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 3px solid var(--primary);
+            object-fit: cover;
+        }
+
+        .profile-info h2 {
+            color: var(--primary);
+            margin-bottom: 5px;
+            font-size: 20px;
+        }
+
+        .profile-info p {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .stat-box {
+            background: var(--bg);
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .stat-box .number {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .stat-box .label {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .profile-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .profile-actions button {
+            width: 100%;
+        }
+
+        /* Reader Page */
+        .reader-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .reader-header {
+            background: var(--bg-card);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        @media (min-width: 768px) {
+            .reader-header {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+        }
+
+        .reader-header h3 {
+            font-size: 16px;
+        }
+
+        .reader-nav {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .reader-nav button,
+        .reader-nav select {
+            padding: 8px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .reader-nav button:hover:not(:disabled) {
+            border-color: var(--primary);
+        }
+
+        .reader-nav button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .reader-content {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .long-strip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .long-strip img {
+            max-width: 100%;
+            border-radius: 4px;
+        }
+
+        /* Admin Panel */
+        .admin-panel {
+            padding: 20px 0;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .stat-card h3 {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .number {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Image upload */
+        .image-preview {
+            width: 120px;
+            height: 120px;
+            border: 2px dashed var(--border);
+            border-radius: 50%;
+            overflow: hidden;
+            margin: 10px auto;
+            position: relative;
+            background: var(--bg);
+        }
+
+        .image-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-preview input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            padding: 15px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            padding: 25px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid var(--primary);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        .close-btn {
+            float: right;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--bg-nav);
+            border-top: 1px solid var(--border);
+            padding: 30px 20px 15px;
+            margin-top: 40px;
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+
+        @media (min-width: 600px) {
+            .footer-content {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .footer-section h3 {
+            margin-bottom: 12px;
+            color: var(--primary);
+            font-size: 15px;
+        }
+
+        .footer-section a {
+            display: block;
+            color: var(--text-secondary);
+            text-decoration: none;
+            margin-bottom: 8px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .footer-section a:hover {
+            color: var(--primary);
+        }
+
+        .copyright {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        /* Role Badges */
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .role-admin  { background: rgba(0,242,254,0.15); color: var(--primary); border: 1px solid rgba(0,242,254,0.3); }
+        .role-author { background: rgba(255,170,0,0.15); color: #ffaa00;        border: 1px solid rgba(255,170,0,0.3); }
+        .role-user   { background: rgba(255,255,255,0.07); color: var(--text-secondary); border: 1px solid var(--border); }
+
+        /* Author Dashboard tab bar */
+        .dash-tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; }
+        .dash-tab  { padding: 8px 18px; border-radius: 20px; border: 1px solid var(--border);
+                     background: var(--bg-card); color: var(--text-secondary); cursor: pointer; font-size: 13px; transition: all 0.2s; }
+        .dash-tab.active, .dash-tab:hover { background: var(--primary); color: #000; border-color: var(--primary); }
+
+        /* Settings page */
+        .settings-wrap   { max-width: 720px; margin: 0 auto; padding: 24px 16px 80px; }
+        .settings-section{
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .settings-section h3{
+            margin: 0 0 18px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .settings-row{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .settings-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .settings-row label { font-size: 14px; flex: 1; min-width: 120px; }
+        .settings-row .hint { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+        .settings-input{
+            width: 100%;
+            padding: 11px 14px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 14px;
+            transition: border-color 0.2s;
+            margin-top: 6px;
+        }
+        .settings-input:focus { outline: none; border-color: var(--primary); }
+        .settings-input.danger:focus { border-color: var(--danger); }
+        .settings-save{
+            width: 100%;
+            padding: 13px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 14px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+        .settings-save.primary{ background: var(--primary); color: #000; }
+        .settings-save.primary:hover{ box-shadow: 0 4px 15px rgba(0,242,254,0.3); }
+        .settings-save.danger { background: var(--danger);  color: #fff; }
+        .settings-save.danger:hover { box-shadow: 0 4px 15px rgba(255,77,77,0.3); }
+        .settings-msg{
+            font-size: 13px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+        .settings-msg.ok  { background: rgba(0,255,136,0.12); color: var(--success); border:1px solid var(--success); }
+        .settings-msg.err { background: rgba(255,77,77,0.12); color: var(--danger);  border:1px solid var(--danger); }
+
+        /* History page */
+        .history-card{
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .history-card:hover { background: rgba(255,255,255,0.03); border-radius: 8px; padding-left: 8px; }
+        .history-card:last-child { border-bottom: none; }
+        .history-thumb{
+            width: 46px; height: 62px;
+            border-radius: 6px;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 1px solid var(--border);
+        }
+
+        /* Touch-friendly improvements */
+        button, a, .manga-card, .chapter-item {
+            touch-action: manipulation;
+        }
+
+        input, select, textarea {
+            font-size: 16px !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="animated-bg">
+        <span style="top: 10%;">ZEONREADER</span>
+        <span style="top: 30%; animation-delay: 5s;">ZEONREADER</span>
+        <span style="top: 50%; animation-delay: 10s;">ZEONREADER</span>
+        <span style="top: 70%; animation-delay: 15s;">ZEONREADER</span>
+    </div>
+
+    <!-- Navigation -->
+    <nav>
+        <div class="nav-container">
+            <div class="logo-container" onclick="showPage('home')">
+                <div class="logo-icon">ZR</div>
+                <span class="logo-text">ZEONREADER</span>
+            </div>
+            
+            <!-- Search Bar with Magnifying Glass -->
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search manga...">
+                <button onclick="searchManga()">🔍</button>
+            </div>
+
+            <!-- Right side: user info + three-dots menu -->
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                <div class="user-info" id="userInfo"></div>
+                <div class="menu-container">
+                    <div class="menu-dots" onclick="toggleMenu()">⋮</div>
+                    <div class="menu-dropdown" id="menuDropdown">
+                        <div class="menu-item" onclick="showPage('home')">🏠 Home</div>
+                        <div class="menu-item" onclick="showPage('manga')">📚 Manga</div>
+                        <div class="menu-item" onclick="showPage('manhwa')">📖 Manhwa</div>
+                        <div class="menu-item bookmark" id="menuBookmark" style="display:none;" onclick="showPage('bookmarks')">🔖 Bookmarks</div>
+                        <div class="menu-item" id="menuHistory" style="display:none;" onclick="showPage('history')">🕒 History</div>
+                        <div class="menu-item admin" id="menuAdmin" style="display:none;" onclick="showPage('admin')">⚙️ Admin</div>
+                        <div class="menu-item" id="menuAuthor" style="display:none;" onclick="showPage('author')" style="color:#ffaa00;">✍️ My Studio</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div id="mainContent"></div>
+
+    <!-- Login Modal -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('loginModal')">&times;</span>
+            <h2>Login</h2>
+            <input type="text" id="loginUsername" placeholder="Username">
+            <input type="password" id="loginPassword" placeholder="Password">
+            <button class="btn btn-primary" style="width:100%;" onclick="login()">Login</button>
+            <p style="text-align:center; margin-top:15px; color:var(--text-secondary); font-size:13px;">
+                Don't have an account? <a href="#" onclick="switchToSignup()" style="color:var(--primary);">Sign up</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Signup Modal -->
+    <div class="modal" id="signupModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('signupModal')">&times;</span>
+            <h2>Sign Up</h2>
+            <input type="text" id="signupUsername" placeholder="Username">
+            <input type="email" id="signupEmail" placeholder="Email">
+            <input type="password" id="signupPassword" placeholder="Password">
+            <button class="btn btn-primary" style="width:100%;" onclick="signup()">Sign Up</button>
+            <p style="text-align:center; margin-top:15px; color:var(--text-secondary); font-size:13px;">
+                Already have an account? <a href="#" onclick="switchToLogin()" style="color:var(--primary);">Login</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Change Profile Picture Modal -->
+    <div class="modal" id="changePfpModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('changePfpModal')">&times;</span>
+            <h2>Change Profile Picture</h2>
+            <div class="form-group">
+                <label>Upload New Profile Picture</label>
+                <div class="image-preview">
+                    <img id="pfpPreview" src="https://via.placeholder.com/120/1a1a1a/00f2fe?text=PFP">
+                    <input type="file" id="pfpUpload" accept="image/*" onchange="uploadPfpImage(event)">
+                </div>
+                <input type="hidden" id="newPfpUrl" value="">
+            </div>
+            <button class="btn btn-primary" style="width:100%; margin-top:15px;" onclick="savePfp()">Save Profile Picture</button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>ZEONREADER</h3>
+                <a onclick="showPage('home')">About Us</a>
+                <a onclick="showPage('home')">Contact</a>
+                <a onclick="showPage('home')">Privacy Policy</a>
+            </div>
+            <div class="footer-section">
+                <h3>Browse</h3>
+                <a onclick="showPage('manga')">Manga</a>
+                <a onclick="showPage('manhwa')">Manhwa</a>
+                <a onclick="showPage('home')">Latest</a>
+            </div>
+            <div class="footer-section">
+                <h3>Genres</h3>
+                <a onclick="filterByGenre('Action')">Action</a>
+                <a onclick="filterByGenre('Fantasy')">Fantasy</a>
+                <a onclick="filterByGenre('Romance')">Romance</a>
+            </div>
+            <div class="footer-section">
+                <h3>Follow Us</h3>
+                <div style="display: flex; gap: 15px; font-size: 20px;">
+                    <a onclick="showPage('home')">📘</a>
+                    <a onclick="showPage('home')">🐦</a>
+                    <a onclick="showPage('home')">📷</a>
+                </div>
+            </div>
+        </div>
+        <div class="copyright">
+            <p>© 2024 ZEONREADER. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // ==================== DATA ====================
+        // Default seed data — only used the very first time (before any shared storage exists)
+        const _DEFAULT_MANGA = [
+            { 
+                id: 1, 
+                title: 'Solo Leveling', 
+                type: 'manhwa', 
+                genre: 'Action', 
+                cover: 'https://via.placeholder.com/300x400/1a1a1a/00f2fe?text=Solo+Leveling',
+                banner: 'https://via.placeholder.com/1200x400/1a1a1a/00f2fe?text=Solo+Leveling+Banner',
+                rating: 4.9,
+                views: 125432,
+                bookmarks: 8234,
+                description: 'Follow the journey of Sung Jin-Woo, the weakest hunter who becomes the strongest.',
+                chapters: [
+                    { 
+                        id: 'ch1', 
+                        number: 1, 
+                        title: 'Chapter 1: The Weakest Hunter', 
+                        pages: 3,
+                        images: [
+                            'https://via.placeholder.com/800x1200/1a1a1a/00f2fe?text=Page+1',
+                            'https://via.placeholder.com/800x1200/1a1a1a/4facfe?text=Page+2',
+                            'https://via.placeholder.com/800x1200/1a1a1a/00f2fe?text=Page+3'
+                        ]
+                    },
+                    { 
+                        id: 'ch2', 
+                        number: 2, 
+                        title: 'Chapter 2: The Double Dungeon', 
+                        pages: 3,
+                        images: [
+                            'https://via.placeholder.com/800x1200/1a1a1a/4facfe?text=Page+1',
+                            'https://via.placeholder.com/800x1200/1a1a1a/00f2fe?text=Page+2',
+                            'https://via.placeholder.com/800x1200/1a1a1a/4facfe?text=Page+3'
+                        ]
+                    }
+                ]
+            },
+            { 
+                id: 2, 
+                title: 'Tower of God', 
+                type: 'manhwa', 
+                genre: 'Fantasy', 
+                cover: 'https://via.placeholder.com/300x400/1a1a1a/4facfe?text=Tower+of+God',
+                banner: 'https://via.placeholder.com/1200x400/1a1a1a/4facfe?text=Tower+of+God+Banner',
+                rating: 4.8,
+                views: 98234,
+                bookmarks: 5678,
+                description: 'Enter the tower and climb to the top.',
+                chapters: [
+                    { 
+                        id: 'ch1', 
+                        number: 1, 
+                        title: 'Chapter 1: The Ball', 
+                        pages: 2,
+                        images: [
+                            'https://via.placeholder.com/800x1200/1a1a1a/4facfe?text=Page+1',
+                            'https://via.placeholder.com/800x1200/1a1a1a/00f2fe?text=Page+2'
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        const _DEFAULT_USERS = [
+            { username: 'admin', password: 'admin123', role: 'admin', bookmarks: [], history: [], pfp: 'https://via.placeholder.com/150/1a1a1a/00f2fe?text=Admin' },
+            { username: 'user', password: 'password', role: 'user', bookmarks: [], history: [], pfp: 'https://via.placeholder.com/150/1a1a1a/4facfe?text=User' },
+            { username: 'author', password: 'author123', role: 'author', bookmarks: [], history: [], pfp: 'https://via.placeholder.com/150/1a1a1a/ffaa00?text=Author' }
+        ];
+
+        // ── Runtime state (populated by loadAllData on startup) ──
+        let mangaData = [];
+        let users = [];
+        let currentUser = null;
+        let currentManga = null;
+        let currentChapter = null;
+        let currentSlide = 0;
+        let slideInterval;
+        let touchStartX = 0;
+        let touchEndX = 0;
+        let isSwiping = false;
+        let minSwipeDistance = 50;
+
+        // ==================== PERSISTENT STORAGE ====================
+        // window.storage (shared=true) saves data — visible to ALL visitors on ANY device.
+        // localStorage is only used for the per-device login session.
+
+        async function saveAllData() {
+            try {
+                await window.storage.set('zr_mangaData', JSON.stringify(mangaData), true);
+                await window.storage.set('zr_users', JSON.stringify(users), true);
+            } catch(e) {
+                // Fallback: browser-local only
+                localStorage.setItem('mangaData', JSON.stringify(mangaData));
+                localStorage.setItem('users', JSON.stringify(users));
+            }
+            if (currentUser) {
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            }
+        }
+
+        async function loadAllData() {
+            // Show a brief loading state
+            document.getElementById('mainContent').innerHTML =
+                '<div style="display:flex;align-items:center;justify-content:center;height:70vh;flex-direction:column;gap:16px;">' +
+                '<div style="width:44px;height:44px;border:3px solid #2a2a2a;border-top-color:#00f2fe;border-radius:50%;animation:_spin 0.7s linear infinite;"></div>' +
+                '<p style="color:#888;">Loading ZEONREADER…</p></div>' +
+                '<style>@keyframes _spin{to{transform:rotate(360deg)}}</style>';
+
+            try {
+                let mr, ur;
+                try { mr = await window.storage.get('zr_mangaData', true); } catch(_) {}
+                try { ur = await window.storage.get('zr_users',     true); } catch(_) {}
+
+                mangaData = mr ? JSON.parse(mr.value) : _DEFAULT_MANGA;
+                users     = ur ? JSON.parse(ur.value) : _DEFAULT_USERS;
+
+                // Seed shared storage on very first run
+                if (!mr) await window.storage.set('zr_mangaData', JSON.stringify(mangaData), true);
+                if (!ur) await window.storage.set('zr_users',     JSON.stringify(users),     true);
+            } catch(e) {
+                // window.storage unavailable — fall back to localStorage
+                mangaData = JSON.parse(localStorage.getItem('mangaData')) || _DEFAULT_MANGA;
+                users     = JSON.parse(localStorage.getItem('users'))     || _DEFAULT_USERS;
+            }
+
+            // Restore session (per-device)
+            try {
+                const saved = JSON.parse(localStorage.getItem('currentUser'));
+                if (saved) {
+                    const fresh = users.find(u => u.username === saved.username && u.password === saved.password);
+                    currentUser = fresh ? { ...fresh } : null;
+                    if (!currentUser) localStorage.removeItem('currentUser');
+                }
+            } catch(_) { currentUser = null; }
+
+            updateUserUI();
+            showHome();
+        }
+
+        // ==================== MENU FUNCTIONS ====================
+        function toggleMenu() {
+            const menu = document.getElementById('menuDropdown');
+            menu.classList.toggle('show');
+        }
+
+        // Close menu when clicking outside
+        document.addEventListener('click', function(e) {
+            const menu = document.getElementById('menuDropdown');
+            const dots = document.querySelector('.menu-dots');
+            
+            if (menu && dots && !dots.contains(e.target) && !menu.contains(e.target)) {
+                menu.classList.remove('show');
+            }
+            
+            const dropdown = document.getElementById('profileDropdown');
+            const profile = document.querySelector('.profile-container');
+            
+            if (dropdown && profile && !profile.contains(e.target)) {
+                dropdown.classList.remove('show');
+            }
+        });
+
+        // ==================== SWIPE FUNCTIONS ====================
+        function setupSwipe() {
+            const slider = document.querySelector('.slider-container');
+            if (!slider) return;
+
+            slider.addEventListener('touchstart', handleTouchStart, { passive: true });
+            slider.addEventListener('touchmove', handleTouchMove, { passive: true });
+            slider.addEventListener('touchend', handleTouchEnd);
+            
+            if (!localStorage.getItem('swipeShown')) {
+                showSwipeIndicator();
+                localStorage.setItem('swipeShown', 'true');
+            }
+        }
+
+        function handleTouchStart(e) {
+            touchStartX = e.touches[0].clientX;
+            isSwiping = true;
+        }
+
+        function handleTouchMove(e) {
+            if (!isSwiping) return;
+            touchEndX = e.touches[0].clientX;
+        }
+
+        function handleTouchEnd() {
+            if (!isSwiping) return;
+            
+            const distance = touchEndX - touchStartX;
+            const slides = document.querySelectorAll('.slider-slide');
+            
+            if (Math.abs(distance) > minSwipeDistance) {
+                if (distance > 0) {
+                    currentSlide = (currentSlide - 1 + slides.length) % slides.length;
+                } else {
+                    currentSlide = (currentSlide + 1) % slides.length;
+                }
+                updateSlider();
+                resetInterval();
+            }
+            
+            isSwiping = false;
+            touchStartX = 0;
+            touchEndX = 0;
+        }
+
+        function showSwipeIndicator() {
+            const slider = document.querySelector('.banner-slider');
+            if (!slider) return;
+            
+            const indicator = document.createElement('div');
+            indicator.className = 'swipe-indicator';
+            indicator.textContent = '← Swipe to browse →';
+            slider.appendChild(indicator);
+            
+            setTimeout(() => {
+                if (indicator.parentNode) {
+                    indicator.remove();
+                }
+            }, 3000);
+        }
+
+        // ==================== IMAGE UPLOAD FUNCTIONS ====================
+        function uploadPfpImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('pfpPreview').src = e.target.result;
+                    document.getElementById('newPfpUrl').value = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // ==================== PAGE RENDERING ====================
+        function showHome() {
+            const trending = [...mangaData].sort((a, b) => b.views - a.views);
+            
+            let html = `
+                <div class="banner-slider">
+                    <div class="slider-container" id="sliderContainer">
+                        ${trending.slice(0, 5).map((manga, index) => `
+                            <div class="slider-slide">
+                                <div class="slide-bg" style="background-image:url('${manga.banner}')"></div>
+                                <div class="slide-content">
+                                    <div class="slide-cover" onclick="viewManga(${manga.id})">
+                                        <img src="${manga.cover}" alt="${manga.title}">
+                                    </div>
+                                    <div class="slide-info">
+                                        <h2 onclick="viewManga(${manga.id})">${manga.title}</h2>
+                                        <div style="display:flex; gap:10px; margin:8px 0; flex-wrap:wrap;">
+                                            <span style="font-size:12px;">⭐ ${manga.rating}</span>
+                                            <span style="font-size:12px;">👁 ${formatNumber(manga.views)}</span>
+                                        </div>
+                                        <p>${manga.description.substring(0, 120)}...</p>
+                                        <button class="btn btn-primary" style="margin-top:10px;" onclick="viewManga(${manga.id})">
+                                            Read Now
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button class="slider-btn slider-prev" onclick="slidePrev()">←</button>
+                    <button class="slider-btn slider-next" onclick="slideNext()">→</button>
+                    <div class="slider-dots" id="sliderDots">
+                        ${trending.slice(0, 5).map((_, i) => `<div class="slider-dot ${i === 0 ? 'active' : ''}" onclick="goToSlide(${i})"></div>`).join('')}
+                    </div>
+                </div>
+
+                <div class="container">
+                    <div class="section-header">
+                        <h2>Popular Now</h2>
+                        <span class="view-all" onclick="showPage('manga')">View All →</span>
+                    </div>
+                    <div class="manga-grid">
+                        ${trending.map(manga => createMangaCard(manga)).join('')}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+            startSlider();
+            setupSwipe();
+        }
+
+        function createMangaCard(manga) {
+            return `
+                <div class="manga-card" onclick="viewManga(${manga.id})">
+                    <div style="position:relative;">
+                        <img src="${manga.cover}" class="manga-cover" onerror="this.src='https://via.placeholder.com/300x400'">
+                        <span class="manga-badge">${manga.type}</span>
+                    </div>
+                    <div class="manga-info">
+                        <div class="manga-title">${manga.title}</div>
+                        <div class="manga-meta">
+                            <span>⭐ ${manga.rating}</span>
+                            <span>👁 ${formatNumber(manga.views)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showManga() {
+            const filtered = mangaData.filter(m => m.type === 'manga');
+            let html = `
+                <div class="container">
+                    <h2 style="margin-bottom:15px;">Manga</h2>
+                    <div class="manga-grid">
+                        ${filtered.map(manga => createMangaCard(manga)).join('')}
+                    </div>
+                </div>
+            `;
+            document.getElementById('mainContent').innerHTML = html;
+            updateActiveMenuItem('manga');
+        }
+
+        function showManhwa() {
+            const filtered = mangaData.filter(m => m.type === 'manhwa');
+            let html = `
+                <div class="container">
+                    <h2 style="margin-bottom:15px;">Manhwa</h2>
+                    <div class="manga-grid">
+                        ${filtered.map(manga => createMangaCard(manga)).join('')}
+                    </div>
+                </div>
+            `;
+            document.getElementById('mainContent').innerHTML = html;
+            updateActiveMenuItem('manhwa');
+        }
+
+        function viewManga(id) {
+            const manga = mangaData.find(m => m.id === id);
+            if (!manga) return;
+            
+            currentManga = manga;
+            manga.views++;
+            saveAllData();
+            
+            let chaptersHtml = '';
+            manga.chapters.forEach(ch => {
+                chaptersHtml += `
+                    <div class="chapter-item" onclick="readChapter(${manga.id}, '${ch.id}')">
+                        <span>${ch.title}</span>
+                        <span>${ch.images?.length || ch.pages || 0} pages</span>
+                    </div>
+                `;
+            });
+            
+            let html = `
+                <div class="container">
+                    <div class="detail-container">
+                        <div class="detail-cover">
+                            <img src="${manga.cover}" alt="${manga.title}">
+                        </div>
+                        <div class="detail-info">
+                            <h1>${manga.title}</h1>
+                            <div class="detail-meta">
+                                <span>⭐ ${manga.rating}</span>
+                                <span>👁 ${formatNumber(manga.views)}</span>
+                                <span>📌 ${manga.bookmarks}</span>
+                                <span>📖 ${manga.chapters.length} ch</span>
+                            </div>
+                            <div class="detail-desc">${manga.description}</div>
+                            <button class="btn btn-primary" onclick="readChapter(${manga.id}, '${manga.chapters[0].id}')">
+                                Read First Chapter
+                            </button>
+                        </div>
+                    </div>
+                    <div class="chapters-list">
+                        <h2>Chapters</h2>
+                        ${chaptersHtml}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+        }
+
+        function readChapter(mangaId, chapterId) {
+            const manga = mangaData.find(m => m.id === mangaId);
+            if (!manga) return;
+            
+            const chapter = manga.chapters.find(c => c.id === chapterId);
+            if (!chapter) return;
+            
+            currentManga = manga;
+            currentChapter = chapter;
+            
+            const chapterIndex = manga.chapters.findIndex(c => c.id === chapterId);
+            const prevChapter = chapterIndex > 0 ? manga.chapters[chapterIndex - 1] : null;
+            const nextChapter = chapterIndex < manga.chapters.length - 1 ? manga.chapters[chapterIndex + 1] : null;
+            
+            if (currentUser) {
+                if (!currentUser.history) currentUser.history = [];
+                // Migrate old string format to object format
+                currentUser.history = currentUser.history
+                    .map(h => typeof h === 'string' ? { mangaId: parseInt(h.split(':')[0]), chapterId: h.split(':')[1], ts: Date.now() } : h)
+                    .filter(h => h.mangaId !== mangaId);
+                currentUser.history.unshift({ mangaId, chapterId, ts: Date.now() });
+                if (currentUser.history.length > 100) currentUser.history = currentUser.history.slice(0, 100);
+                // Sync to shared users store
+                const uIdx = users.findIndex(u => u.username === currentUser.username);
+                if (uIdx !== -1) users[uIdx].history = currentUser.history;
+                saveAllData();
+            }
+            
+            const images = chapter.images || [];
+            let imagesHtml = '';
+            
+            if (images.length > 0) {
+                images.forEach(img => {
+                    imagesHtml += `<img src="${img}" loading="lazy" style="max-width:100%; margin-bottom:10px;">`;
+                });
+            } else {
+                for (let i = 1; i <= (chapter.pages || 3); i++) {
+                    imagesHtml += `<img src="https://via.placeholder.com/800x1200/1a1a1a/${i % 2 ? '00f2fe' : '4facfe'}?text=${manga.title}+Chapter+${chapter.number}+Page+${i}" loading="lazy" style="max-width:100%; margin-bottom:10px;">`;
+                }
+            }
+            
+            let html = `
+                <div class="reader-container">
+                    <div class="reader-header">
+                        <div>
+                            <h3>${manga.title} - Ch.${chapter.number}</h3>
+                        </div>
+                        <div class="reader-nav">
+                            <button ${!prevChapter ? 'disabled' : ''} 
+                                onclick="readChapter(${mangaId}, '${prevChapter?.id}')">← Prev</button>
+                            <select onchange="readChapter(${mangaId}, this.value)">
+                                ${manga.chapters.map(ch => 
+                                    `<option value="${ch.id}" ${ch.id === chapterId ? 'selected' : ''}>
+                                        Ch.${ch.number}
+                                    </option>`
+                                ).join('')}
+                            </select>
+                            <button ${!nextChapter ? 'disabled' : ''} 
+                                onclick="readChapter(${mangaId}, '${nextChapter?.id}')">Next →</button>
+                        </div>
+                    </div>
+                    
+                    <div class="reader-content">
+                        <div class="long-strip">
+                            ${imagesHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+        }
+
+        function showBookmarks() {
+            if (!currentUser) {
+                alert('Please login to view bookmarks');
+                showLoginModal();
+                return;
+            }
+            
+            const bookmarkedManga = mangaData.filter(m => currentUser.bookmarks && currentUser.bookmarks.includes(m.id));
+            
+            let html = `
+                <div class="container">
+                    <h2 style="margin-bottom:15px;">My Bookmarks</h2>
+            `;
+            
+            if (bookmarkedManga.length === 0) {
+                html += `<p style="text-align:center; padding:40px;">No bookmarks yet</p>`;
+            } else {
+                html += `<div class="manga-grid">`;
+                bookmarkedManga.forEach(manga => {
+                    html += createMangaCard(manga);
+                });
+                html += `</div>`;
+            }
+            
+            html += `</div>`;
+            document.getElementById('mainContent').innerHTML = html;
+            updateActiveMenuItem('bookmarks');
+        }
+
+        function showProfile() {
+            if (!currentUser) { alert('Please login to view profile'); showLoginModal(); return; }
+
+            const userBookmarks = mangaData.filter(m => currentUser.bookmarks && currentUser.bookmarks.includes(m.id)).length;
+            const userHistory   = currentUser.history?.length || 0;
+            const authoredCount = (currentUser.role === 'author' || currentUser.role === 'admin')
+                ? mangaData.filter(m => m.authorId === currentUser.username).length : null;
+
+            const roleInfo = {
+                admin:  { icon: '👑', label: 'Administrator', color: 'var(--primary)' },
+                author: { icon: '✍️', label: 'Author',         color: '#ffaa00' },
+                user:   { icon: '📚', label: 'Reader',         color: 'var(--text-secondary)' }
+            }[currentUser.role] || { icon: '📚', label: 'Reader', color: 'var(--text-secondary)' };
+
+            const authorBtn = (currentUser.role === 'author' || currentUser.role === 'admin')
+                ? `<button class="btn btn-primary" onclick="showPage('author')" style="background:#ffaa00;color:#000;">✍️ My Studio</button>` : '';
+            const adminBtn  = currentUser.role === 'admin'
+                ? `<button class="btn btn-primary" onclick="showPage('admin')">⚙️ Admin Panel</button>` : '';
+
+            let html = `
+                <div class="container">
+                    <div class="profile-page">
+                        <div class="profile-header">
+                            <img src="${currentUser.pfp || 'https://via.placeholder.com/80/1a1a1a/00f2fe?text=' + currentUser.username.substring(0,2).toUpperCase()}" class="profile-page-pfp">
+                            <div class="profile-info">
+                                <h2>${currentUser.username}</h2>
+                                <div style="margin-top:6px;"><span class="role-badge role-${currentUser.role}">${roleInfo.icon} ${roleInfo.label}</span></div>
+                            </div>
+                        </div>
+
+                        <div class="profile-stats">
+                            <div class="stat-box"><div class="number">${userBookmarks}</div><div class="label">Bookmarks</div></div>
+                            <div class="stat-box"><div class="number">${userHistory}</div><div class="label">Read</div></div>
+                            ${authoredCount !== null ? `<div class="stat-box"><div class="number">${authoredCount}</div><div class="label">Published</div></div>` : ''}
+                        </div>
+
+                        <div class="profile-actions">
+                            <button class="btn btn-primary"   onclick="showChangePfpModal()">🖼️ Change Photo</button>
+                            <button class="btn btn-secondary" onclick="showPage('bookmarks')">🔖 Bookmarks</button>
+                            <button class="btn btn-secondary" onclick="showPage('history')">🕒 History</button>
+                            <button class="btn btn-secondary" onclick="showPage('settings')">⚙️ Settings</button>
+                            ${authorBtn}
+                            ${adminBtn}
+                            <button class="btn btn-danger"    onclick="logout()">🚪 Logout</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('mainContent').innerHTML = html;
+        }
+
+        function showChangePfpModal() {
+            document.getElementById('pfpPreview').src = currentUser.pfp || 'https://via.placeholder.com/120/1a1a1a/00f2fe?text=' + currentUser.username.substring(0,2).toUpperCase();
+            document.getElementById('newPfpUrl').value = '';
+            document.getElementById('changePfpModal').classList.add('active');
+        }
+
+        function savePfp() {
+            const newPfp = document.getElementById('newPfpUrl').value;
+            if (newPfp) {
+                const userIndex = users.findIndex(u => u.username === currentUser.username);
+                if (userIndex !== -1) {
+                    users[userIndex].pfp = newPfp;
+                }
+                currentUser.pfp = newPfp;
+                saveAllData();
+                closeModal('changePfpModal');
+                showProfile();
+                updateUserUI();
+                alert('Profile picture updated!');
+            } else {
+                alert('Please select an image first');
+            }
+        }
+
+        function showAdmin() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('Admin access required');
+                showLoginModal();
+                return;
+            }
+
+            const totalManga = mangaData.length;
+            const totalUsers = users.length;
+            const totalViews = mangaData.reduce((sum, m) => sum + m.views, 0);
+
+            const mangaRows = mangaData.map(m => `
+                <div style="display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+                    <img src="${m.cover}" style="width:46px;height:60px;object-fit:cover;border-radius:4px;" onerror="this.style.visibility='hidden'">
+                    <div style="flex:1;min-width:120px;">
+                        <div style="font-weight:600;">${m.title}</div>
+                        <div style="font-size:12px;color:var(--text-secondary);">${m.type} · ${m.genre} · ⭐${m.rating} · ${m.chapters.length} ch</div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-secondary" style="font-size:12px;padding:6px 10px;" onclick="adminEditManga(${m.id})">✏️ Edit</button>
+                        <button class="btn btn-danger"    style="font-size:12px;padding:6px 10px;" onclick="adminDeleteManga(${m.id})">🗑️</button>
+                    </div>
+                </div>`).join('');
+
+            const roleColor = { admin:'var(--primary)', author:'#ffaa00', user:'var(--text-secondary)' };
+            const roleBg    = { admin:'rgba(0,242,254,0.15)', author:'rgba(255,170,0,0.15)', user:'rgba(255,255,255,0.07)' };
+            const roleNext  = { user:'author', author:'admin', admin:'user' };
+            const roleIcon  = { admin:'👑', author:'✍️', user:'📚' };
+            const userRows = users.map(u => `
+                <div style="display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+                    <img src="${u.pfp}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;" onerror="this.style.visibility='hidden'">
+                    <div style="flex:1;min-width:120px;">
+                        <strong>${u.username}</strong>
+                        ${u.email ? `<div style="font-size:11px;color:var(--text-secondary);">${u.email}</div>` : ''}
+                        <div style="margin-top:4px;">
+                            <span class="role-badge" style="background:${roleBg[u.role]||roleBg.user};color:${roleColor[u.role]||roleColor.user};border:1px solid ${roleColor[u.role]||roleColor.user}33;">
+                                ${roleIcon[u.role]||'📚'} ${u.role}
+                            </span>
+                        </div>
+                    </div>
+                    ${u.username !== 'admin' ? `
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button class="btn btn-secondary" style="font-size:12px;padding:6px 10px;" onclick="adminSetRole('${u.username}','author')"
+                                ${u.role==='author'?'disabled style="opacity:0.4;"':''}>✍️ Author</button>
+                            <button class="btn btn-secondary" style="font-size:12px;padding:6px 10px;" onclick="adminSetRole('${u.username}','admin')"
+                                ${u.role==='admin'?'disabled style="opacity:0.4;"':''}>👑 Admin</button>
+                            <button class="btn btn-secondary" style="font-size:12px;padding:6px 10px;" onclick="adminSetRole('${u.username}','user')"
+                                ${u.role==='user'?'disabled style="opacity:0.4;"':''}>📚 User</button>
+                            <button class="btn btn-danger"    style="font-size:12px;padding:6px 10px;" onclick="adminDeleteUser('${u.username}')">🗑️</button>
+                        </div>
+                    ` : '<span style="font-size:12px;color:var(--text-secondary);">Protected</span>'}
+                </div>`).join('');
+
+            const html = `
+                <div class="container admin-panel">
+                    <div class="admin-header">
+                        <h1>⚙️ Admin Dashboard</h1>
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span style="font-size:12px;padding:4px 12px;border-radius:20px;
+                                background:rgba(0,255,136,0.12);color:var(--success);
+                                border:1px solid var(--success);">🌐 Saved</span>
+                            <button class="btn btn-secondary" onclick="showHome()">← Back to Site</button>
+                        </div>
+                    </div>
+
+                    <div class="admin-stats">
+                        <div class="stat-card"><h3>Total Manga</h3><div class="number">${totalManga}</div></div>
+                        <div class="stat-card"><h3>Total Users</h3><div class="number">${totalUsers}</div></div>
+                        <div class="stat-card"><h3>Total Views</h3><div class="number">${formatNumber(totalViews)}</div></div>
+                    </div>
+
+                    <!-- ADD MANGA -->
+                    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;margin:20px 0;">
+                        <h2 style="margin-bottom:15px;color:var(--primary);">➕ Add New Manga / Manhwa</h2>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
+                            <div><label style="font-size:12px;color:var(--text-secondary);">Title *</label>
+                                <input id="aTitle" type="text" placeholder="e.g. Naruto" style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);"></div>
+                            <div><label style="font-size:12px;color:var(--text-secondary);">Type</label>
+                                <select id="aType" style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                                    <option value="manga">Manga</option><option value="manhwa">Manhwa</option>
+                                </select></div>
+                            <div><label style="font-size:12px;color:var(--text-secondary);">Genre</label>
+                                <input id="aGenre" type="text" placeholder="Action, Fantasy…" style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);"></div>
+                            <div><label style="font-size:12px;color:var(--text-secondary);">Rating (0–5)</label>
+                                <input id="aRating" type="number" placeholder="4.5" min="0" max="5" step="0.1" style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);"></div>
+                            <div><label style="font-size:12px;color:var(--text-secondary);">Cover Image URL</label>
+                                <input id="aCover" type="text" placeholder="https://…" style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);"></div>
+                            <div><label style="font-size:12px;color:var(--text-secondary);">Banner Image URL</label>
+                                <input id="aBanner" type="text" placeholder="https://…" style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);"></div>
+                        </div>
+                        <div style="margin-top:12px;">
+                            <label style="font-size:12px;color:var(--text-secondary);">Description</label>
+                            <textarea id="aDesc" placeholder="Story description…" style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);height:80px;resize:vertical;"></textarea>
+                        </div>
+                        <button class="btn btn-primary" style="margin-top:14px;" onclick="adminAddManga()">➕ Add & Save</button>
+                    </div>
+
+                    <!-- MANGA LIST -->
+                    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;margin:20px 0;">
+                        <h2 style="margin-bottom:15px;color:var(--primary);">📋 Manga Library</h2>
+                        ${mangaRows || '<p style="color:var(--text-secondary);padding:20px 0;">No manga yet.</p>'}
+                    </div>
+
+                    <!-- USERS -->
+                    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;margin:20px 0;">
+                        <h2 style="margin-bottom:15px;color:var(--primary);">👥 Users</h2>
+                        ${userRows}
+                    </div>
+                </div>`;
+
+            document.getElementById('mainContent').innerHTML = html;
+            updateActiveMenuItem('admin');
+        }
+
+        async function adminAddManga() {
+            const title  = document.getElementById('aTitle').value.trim();
+            if (!title) { alert('Title is required'); return; }
+            const type   = document.getElementById('aType').value;
+            const genre  = document.getElementById('aGenre').value.trim()  || 'Action';
+            const rating = parseFloat(document.getElementById('aRating').value) || 4.0;
+            const cover  = document.getElementById('aCover').value.trim()  || `https://via.placeholder.com/300x400/1a1a1a/00f2fe?text=${encodeURIComponent(title)}`;
+            const banner = document.getElementById('aBanner').value.trim() || `https://via.placeholder.com/1200x400/1a1a1a/00f2fe?text=${encodeURIComponent(title)}`;
+            const desc   = document.getElementById('aDesc').value.trim()   || 'No description available.';
+            const newId  = mangaData.length ? Math.max(...mangaData.map(m => m.id)) + 1 : 1;
+            mangaData.push({ id: newId, title, type, genre, cover, banner, rating, views: 0, bookmarks: 0, description: desc, chapters: [], authorId: currentUser?.username || 'admin' });
+            await saveAllData();
+            alert('✅ "' + title + '" added and saved!');
+            showAdmin();
+        }
+
+        async function adminDeleteManga(id) {
+            const m = mangaData.find(x => x.id === id);
+            if (!m || !confirm('Delete "' + m.title + '"? This cannot be undone.')) return;
+            mangaData = mangaData.filter(x => x.id !== id);
+            await saveAllData();
+            alert('✅ Deleted.');
+            showAdmin();
+        }
+
+        // ── Temp image stores (base64 blobs, keyed by editing session) ──
+        let _editCoverB64  = null;   // set when admin uploads a cover
+        let _editBannerB64 = null;   // set when admin uploads a banner
+        let _chapterPages  = [];     // array of {id, src, name} for new-chapter page builder
+
+        // ── Image file → base64 helper ──
+        function _fileToB64(file) {
+            return new Promise((res, rej) => {
+                const r = new FileReader();
+                r.onload  = e => res(e.target.result);
+                r.onerror = () => rej(new Error('read failed'));
+                r.readAsDataURL(file);
+            });
+        }
+
+        // ── Cover upload handler ──
+        async function handleCoverUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+            _editCoverB64 = await _fileToB64(file);
+            const preview = document.getElementById('eCoverPreview');
+            const urlInput = document.getElementById('eCover');
+            if (preview)  preview.src = _editCoverB64;
+            if (urlInput) urlInput.value = '';
+            document.getElementById('coverFileName').textContent = file.name;
+        }
+
+        // ── Banner upload handler ──
+        async function handleBannerUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+            _editBannerB64 = await _fileToB64(file);
+            const preview = document.getElementById('eBannerPreview');
+            if (preview) preview.src = _editBannerB64;
+            document.getElementById('bannerFileName').textContent = file.name;
+            document.getElementById('eBanner').value = '';
+        }
+
+        // ── Chapter page upload handler (multi-file, appends) ──
+        async function handleChapterPageUpload(input) {
+            const files = Array.from(input.files);
+            if (!files.length) return;
+            const btn = document.getElementById('pageUploadBtn');
+            if (btn) { btn.textContent = '⏳ Processing…'; btn.disabled = true; }
+            for (const file of files) {
+                const b64 = await _fileToB64(file);
+                _chapterPages.push({ id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2), src: b64, name: file.name });
+            }
+            renderChapterPageGrid();
+            if (btn) { btn.textContent = '📁 Upload More Pages'; btn.disabled = false; }
+            input.value = '';
+        }
+
+        // ── Render the page grid inside Add Chapter panel ──
+        function renderChapterPageGrid() {
+            const grid = document.getElementById('chPageGrid');
+            if (!grid) return;
+            if (_chapterPages.length === 0) {
+                grid.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:20px 0;">No pages yet — upload images above</p>';
+                document.getElementById('chPageCount').textContent = '0 pages';
+                return;
+            }
+            document.getElementById('chPageCount').textContent = _chapterPages.length + ' page' + (_chapterPages.length !== 1 ? 's' : '');
+            grid.innerHTML = _chapterPages.map((p, i) => `
+                <div id="pgcard_${p.id}" draggable="true"
+                    ondragstart="chDragStart(event,'${p.id}')"
+                    ondragover="chDragOver(event)"
+                    ondrop="chDrop(event,'${p.id}')"
+                    ondragend="chDragEnd(event)"
+                    style="position:relative;background:var(--bg);border:1px solid var(--border);border-radius:8px;overflow:hidden;cursor:grab;user-select:none;">
+                    <img src="${p.src}" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block;pointer-events:none;">
+                    <div style="position:absolute;top:4px;left:6px;background:rgba(0,0,0,0.7);color:var(--primary);font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;">${i+1}</div>
+                    <button onclick="chRemovePage('${p.id}')"
+                        style="position:absolute;top:4px;right:4px;background:var(--danger);border:none;color:white;width:22px;height:22px;border-radius:50%;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;">×</button>
+                    <div style="padding:4px 6px;font-size:10px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
+                </div>`).join('');
+        }
+
+        // ── Drag-and-drop reorder for chapter pages ──
+        let _dragId = null;
+        function chDragStart(e, id) { _dragId = id; e.currentTarget.style.opacity = '0.4'; }
+        function chDragOver(e) { e.preventDefault(); }
+        function chDragEnd(e)  { e.currentTarget.style.opacity = '1'; }
+        function chDrop(e, targetId) {
+            e.preventDefault();
+            if (_dragId === targetId) return;
+            const fromIdx = _chapterPages.findIndex(p => p.id === _dragId);
+            const toIdx   = _chapterPages.findIndex(p => p.id === targetId);
+            const [item]  = _chapterPages.splice(fromIdx, 1);
+            _chapterPages.splice(toIdx, 0, item);
+            renderChapterPageGrid();
+        }
+        function chRemovePage(id) {
+            _chapterPages = _chapterPages.filter(p => p.id !== id);
+            renderChapterPageGrid();
+        }
+
+        // ── Main edit page renderer ──
+        function adminEditManga(id) {
+            const m = mangaData.find(x => x.id === id);
+            if (!m) return;
+            _editCoverB64  = null;
+            _editBannerB64 = null;
+            _chapterPages  = [];
+
+            const FIELD = (label, id, value, type='text', extra='') =>
+                `<div>
+                    <label style="font-size:12px;color:var(--text-secondary);">${label}</label>
+                    <input id="${id}" type="${type}" value="${String(value).replace(/"/g,'&quot;')}" ${extra}
+                        style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                </div>`;
+
+            const uploadZoneStyle = `display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+                padding:16px;border:2px dashed var(--border);border-radius:10px;cursor:pointer;
+                background:var(--bg);transition:border-color 0.2s;text-align:center;`;
+
+            document.getElementById('mainContent').innerHTML = `
+            <div style="max-width:800px;margin:0 auto;padding:20px 16px 60px;">
+
+                <!-- Header bar -->
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+                    <div>
+                        <h2 style="color:var(--primary);margin:0;">✏️ Edit Series</h2>
+                        <p style="color:var(--text-secondary);font-size:13px;margin:4px 0 0;">${m.title}</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-primary"  onclick="adminSaveEdit(${m.id})">💾 Save </button>
+                        <button class="btn btn-secondary" onclick="showAdmin()">← Back</button>
+                    </div>
+                </div>
+
+                <!-- Series Info Card -->
+                <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:20px;">
+                    <h3 style="margin:0 0 18px;font-size:15px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;">Series Info</h3>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;">
+                        ${FIELD('Title', 'eTitle', m.title)}
+                        <div>
+                            <label style="font-size:12px;color:var(--text-secondary);">Type</label>
+                            <select id="eType" style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                                <option value="manga"  ${m.type==='manga'?'selected':''}>Manga</option>
+                                <option value="manhwa" ${m.type==='manhwa'?'selected':''}>Manhwa</option>
+                            </select>
+                        </div>
+                        ${FIELD('Genre', 'eGenre', m.genre)}
+                        ${FIELD('Rating (0–5)', 'eRating', m.rating, 'number', 'min="0" max="5" step="0.1"')}
+                    </div>
+                    <div style="margin-top:14px;">
+                        <label style="font-size:12px;color:var(--text-secondary);">Description</label>
+                        <textarea id="eDesc" style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);height:90px;resize:vertical;">${m.description}</textarea>
+                    </div>
+                </div>
+
+                <!-- Cover & Banner Images Card -->
+                <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:20px;">
+                    <h3 style="margin:0 0 18px;font-size:15px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;">Artwork</h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+                        <!-- Cover -->
+                        <div>
+                            <label style="font-size:13px;font-weight:600;color:var(--text);">Cover Image</label>
+                            <p style="font-size:11px;color:var(--text-secondary);margin:2px 0 10px;">Recommended: 300×400 px</p>
+                            <label for="coverFileInput" style="${uploadZoneStyle}" id="coverDropZone"
+                                onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">
+                                <img id="eCoverPreview" src="${m.cover}" style="width:100px;height:135px;object-fit:cover;border-radius:6px;border:1px solid var(--border);" onerror="this.style.opacity=0.2">
+                                <span style="font-size:13px;color:var(--primary);">⬆ Upload / Change Cover</span>
+                                <span id="coverFileName" style="font-size:11px;color:var(--text-secondary);">or paste URL below</span>
+                                <input id="coverFileInput" type="file" accept="image/*" style="display:none;" onchange="handleCoverUpload(this)">
+                            </label>
+                            <input id="eCover" type="text" value="${m.cover.replace(/"/g,'&quot;')}" placeholder="…or paste image URL"
+                                style="width:100%;padding:8px 10px;margin-top:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;"
+                                oninput="document.getElementById('eCoverPreview').src=this.value;_editCoverB64=null;document.getElementById('coverFileName').textContent='or paste URL below';">
+                        </div>
+
+                        <!-- Banner -->
+                        <div>
+                            <label style="font-size:13px;font-weight:600;color:var(--text);">Banner Image</label>
+                            <p style="font-size:11px;color:var(--text-secondary);margin:2px 0 10px;">Recommended: 1200×400 px</p>
+                            <label for="bannerFileInput" style="${uploadZoneStyle}" id="bannerDropZone"
+                                onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">
+                                <img id="eBannerPreview" src="${m.banner}" style="width:100%;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--border);" onerror="this.style.opacity=0.2">
+                                <span style="font-size:13px;color:var(--primary);">⬆ Upload / Change Banner</span>
+                                <span id="bannerFileName" style="font-size:11px;color:var(--text-secondary);">or paste URL below</span>
+                                <input id="bannerFileInput" type="file" accept="image/*" style="display:none;" onchange="handleBannerUpload(this)">
+                            </label>
+                            <input id="eBanner" type="text" value="${m.banner.replace(/"/g,'&quot;')}" placeholder="…or paste image URL"
+                                style="width:100%;padding:8px 10px;margin-top:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;"
+                                oninput="document.getElementById('eBannerPreview').src=this.value;_editBannerB64=null;document.getElementById('bannerFileName').textContent='or paste URL below';">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Save bar -->
+                <div style="display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;">
+                    <button class="btn btn-primary"  onclick="adminSaveEdit(${m.id})">💾 Save Series Info </button>
+                    <button class="btn btn-secondary" onclick="showAdmin()">Cancel</button>
+                </div>
+
+                <!-- Chapter List -->
+                <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:20px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+                        <h3 style="margin:0;font-size:15px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;">Chapters (${m.chapters.length})</h3>
+                    </div>
+                    <div id="chapterList">
+                        ${m.chapters.length === 0
+                            ? '<p style="color:var(--text-secondary);text-align:center;padding:20px 0;">No chapters yet. Add one below.</p>'
+                            : m.chapters.map(ch => `
+                                <div style="display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+                                    <div style="width:40px;height:54px;background:var(--bg);border-radius:4px;overflow:hidden;flex-shrink:0;">
+                                        ${ch.images && ch.images[0]
+                                            ? `<img src="${ch.images[0]}" style="width:100%;height:100%;object-fit:cover;">`
+                                            : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:18px;">📄</div>'}
+                                    </div>
+                                    <div style="flex:1;min-width:120px;">
+                                        <div style="font-weight:600;font-size:14px;">${ch.title}</div>
+                                        <div style="font-size:12px;color:var(--text-secondary);">${ch.images?.length || ch.pages || 0} pages</div>
+                                    </div>
+                                    <button class="btn btn-danger" style="font-size:12px;padding:6px 12px;" onclick="adminDeleteChapter(${m.id},'${ch.id}')">🗑️ Delete</button>
+                                </div>`).join('')
+                        }
+                    </div>
+                </div>
+
+                <!-- Add New Chapter Card -->
+                <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:24px;">
+                    <h3 style="margin:0 0 18px;font-size:15px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;">➕ Add New Chapter</h3>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+                        <div>
+                            <label style="font-size:12px;color:var(--text-secondary);">Chapter Number</label>
+                            <input id="chNum" type="number" placeholder="e.g. ${m.chapters.length + 1}"
+                                style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                        </div>
+                        <div>
+                            <label style="font-size:12px;color:var(--text-secondary);">Chapter Title</label>
+                            <input id="chTitle" type="text" placeholder="Chapter ${m.chapters.length + 1}: ..."
+                                style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                        </div>
+                    </div>
+
+                    <!-- Page Upload Zone -->
+                    <label style="font-size:13px;font-weight:600;color:var(--text);">Pages</label>
+                    <p style="font-size:11px;color:var(--text-secondary);margin:2px 0 10px;">Upload images in order. You can drag-and-drop to reorder after uploading. No page limit.</p>
+
+                    <label for="chPageInput" id="chPageDropZone"
+                        style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+                               padding:28px;border:2px dashed var(--border);border-radius:10px;cursor:pointer;
+                               background:var(--bg);margin-bottom:14px;text-align:center;transition:border-color 0.2s;"
+                        onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">
+                        <span style="font-size:32px;">🖼️</span>
+                        <span style="font-size:14px;color:var(--primary);font-weight:600;">Click to Upload Pages</span>
+                        <span style="font-size:12px;color:var(--text-secondary);">JPG, PNG, WEBP — select multiple at once</span>
+                        <input id="chPageInput" type="file" accept="image/*" multiple style="display:none;" onchange="handleChapterPageUpload(this)">
+                    </label>
+
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                        <span id="chPageCount" style="font-size:13px;color:var(--text-secondary);font-weight:500;">0 pages</span>
+                        <label for="chPageInput" id="pageUploadBtn"
+                            style="padding:7px 14px;background:var(--border);border-radius:20px;font-size:13px;cursor:pointer;color:var(--text);">
+                            📁 Upload More Pages
+                        </label>
+                    </div>
+
+                    <!-- Page grid (drag-to-reorder) -->
+                    <div id="chPageGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;min-height:40px;margin-bottom:20px;">
+                        <p style="color:var(--text-secondary);text-align:center;padding:20px 0;grid-column:1/-1;">No pages yet — upload images above</p>
+                    </div>
+
+                    <!-- URL fallback -->
+                    <details style="margin-bottom:16px;">
+                        <summary style="font-size:13px;color:var(--text-secondary);cursor:pointer;padding:8px 0;">Or add pages by URL (one per line)</summary>
+                        <textarea id="chImages" placeholder="https://example.com/page1.jpg" style="width:100%;padding:10px;margin-top:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);height:80px;resize:vertical;font-size:13px;"></textarea>
+                    </details>
+
+                    <button class="btn btn-primary" style="width:100%;padding:14px;font-size:15px;" onclick="adminAddChapter(${m.id})">
+                        ➕ Add Chapter to Series
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        async function adminSaveEdit(id) {
+            const m = mangaData.find(x => x.id === id);
+            if (!m) return;
+            m.title       = document.getElementById('eTitle').value.trim()   || m.title;
+            m.type        = document.getElementById('eType').value;
+            m.genre       = document.getElementById('eGenre').value.trim()   || m.genre;
+            m.rating      = parseFloat(document.getElementById('eRating').value) || m.rating;
+            m.cover       = _editCoverB64  || document.getElementById('eCover').value.trim()  || m.cover;
+            m.banner      = _editBannerB64 || document.getElementById('eBanner').value.trim() || m.banner;
+            m.description = document.getElementById('eDesc').value.trim()    || m.description;
+            await saveAllData();
+            _editCoverB64 = null; _editBannerB64 = null;
+            alert('✅ "' + m.title + '" saved!');
+            showAdmin();
+        }
+
+        async function adminAddChapter(mangaId) {
+            const m = mangaData.find(x => x.id === mangaId);
+            if (!m) return;
+            const num   = parseInt(document.getElementById('chNum').value);
+            const title = document.getElementById('chTitle').value.trim();
+            if (!num || !title) { alert('Chapter number and title are required'); return; }
+
+            // Combine uploaded pages + URL-typed pages
+            let images = _chapterPages.map(p => p.src);
+            const urlRaw = document.getElementById('chImages')?.value.trim();
+            if (urlRaw) images = images.concat(urlRaw.split('\n').map(s => s.trim()).filter(Boolean));
+            if (images.length === 0) { alert('Add at least one page image'); return; }
+
+            const chId = 'ch' + num + '_' + Date.now();
+            if (m.chapters.find(c => c.number === num)) {
+                if (!confirm('Chapter ' + num + ' already exists. Replace it?')) return;
+                m.chapters = m.chapters.filter(c => c.number !== num);
+            }
+            m.chapters.push({ id: chId, number: num, title, pages: images.length, images });
+            m.chapters.sort((a, b) => a.number - b.number);
+            await saveAllData();
+            _chapterPages = [];
+            alert('✅ Chapter ' + num + ' added! (' + images.length + ' pages)');
+            adminEditManga(mangaId);
+        }
+
+        async function adminDeleteChapter(mangaId, chapterId) {
+            const m = mangaData.find(x => x.id === mangaId);
+            if (!m) return;
+            const ch = m.chapters.find(c => c.id === chapterId);
+            if (!ch || !confirm('Delete "' + ch.title + '"?')) return;
+            m.chapters = m.chapters.filter(c => c.id !== chapterId);
+            await saveAllData();
+            adminEditManga(mangaId);
+        }
+
+        async function adminSetRole(username, newRole) {
+            const u = users.find(x => x.username === username);
+            if (!u) return;
+            u.role = newRole;
+            if (currentUser && currentUser.username === username) {
+                currentUser.role = newRole;
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                updateUserUI();
+            }
+            await saveAllData();
+            showAdmin();
+        }
+
+        async function adminDeleteUser(username) {
+            if (!confirm('Delete user "' + username + '"?')) return;
+            users = users.filter(u => u.username !== username);
+            await saveAllData();
+            showAdmin();
+        }
+
+        // ==================== SLIDER FUNCTIONS ====================
+        function startSlider() {
+            const slides = document.querySelectorAll('.slider-slide');
+            if (slides.length === 0) return;
+            
+            function updateSlider() {
+                document.getElementById('sliderContainer').style.transform = `translateX(-${currentSlide * 100}%)`;
+                document.querySelectorAll('.slider-dot').forEach((dot, i) => {
+                    dot.classList.toggle('active', i === currentSlide);
+                });
+            }
+            
+            window.slidePrev = () => {
+                currentSlide = (currentSlide - 1 + slides.length) % slides.length;
+                updateSlider();
+                resetInterval();
+            };
+            
+            window.slideNext = () => {
+                currentSlide = (currentSlide + 1) % slides.length;
+                updateSlider();
+                resetInterval();
+            };
+            
+            window.goToSlide = (index) => {
+                currentSlide = index;
+                updateSlider();
+                resetInterval();
+            };
+            
+            function resetInterval() {
+                clearInterval(slideInterval);
+                slideInterval = setInterval(() => slideNext(), 5000);
+            }
+            
+            slideInterval = setInterval(() => slideNext(), 5000);
+            updateSlider();
+        }
+
+        // ==================== AUTH FUNCTIONS ====================
+        function showLoginModal() {
+            document.getElementById('loginModal').classList.add('active');
+        }
+
+        function showSignupModal() {
+            document.getElementById('signupModal').classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function switchToSignup() {
+            closeModal('loginModal');
+            showSignupModal();
+        }
+
+        function switchToLogin() {
+            closeModal('signupModal');
+            showLoginModal();
+        }
+
+        function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            const user = users.find(u => u.username === username && u.password === password);
+            
+            if (user) {
+                currentUser = { ...user };
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                closeModal('loginModal');
+                updateUserUI();
+                showHome();
+                alert(`Welcome back, ${username}!`);
+            } else {
+                alert('Invalid username or password');
+            }
+        }
+
+        function signup() {
+            const username = document.getElementById('signupUsername').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            
+            if (!username || !email || !password) {
+                alert('Please fill all fields');
+                return;
+            }
+            
+            if (users.find(u => u.username === username)) {
+                alert('Username already exists');
+                return;
+            }
+            
+            const newUser = {
+                username,
+                email,
+                password,
+                role: 'user',
+                bookmarks: [],
+                history: [],
+                pfp: 'https://via.placeholder.com/150/1a1a1a/4facfe?text=' + username.substring(0,2).toUpperCase()
+            };
+            
+            users.push(newUser);
+            saveAllData();
+            closeModal('signupModal');
+            alert('Account created! Please login.');
+            showLoginModal();
+        }
+
+        function updateActiveMenuItem(page) {
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            const menuItems = document.querySelectorAll('.menu-item');
+            menuItems.forEach(item => {
+                if (item.textContent.toLowerCase().includes(page)) {
+                    item.classList.add('active');
+                }
+            });
+        }
+
+        function updateUserUI() {
+            const userInfo     = document.getElementById('userInfo');
+            const menuBookmark = document.getElementById('menuBookmark');
+            const menuHistory  = document.getElementById('menuHistory');
+            const menuAdmin    = document.getElementById('menuAdmin');
+            const menuAuthor   = document.getElementById('menuAuthor');
+
+            if (currentUser) {
+                const roleLabel  = { admin: '👑 Admin', author: '✍️ Author', user: '📚 Reader' }[currentUser.role] || '📚 Reader';
+                const adminLink  = currentUser.role === 'admin'
+                    ? `<div class="profile-dropdown-item" onclick="showPage('admin')">⚙️ Admin Panel</div>` : '';
+                const authorLink = (currentUser.role === 'author' || currentUser.role === 'admin')
+                    ? `<div class="profile-dropdown-item" onclick="showPage('author')">✍️ My Studio</div>` : '';
+
+                userInfo.innerHTML = `
+                    <div class="profile-container" onclick="toggleProfileDropdown()">
+                        <img src="${currentUser.pfp || 'https://via.placeholder.com/36/1a1a1a/00f2fe?text=' + currentUser.username.substring(0,2).toUpperCase()}" class="profile-pfp">
+                        <div class="profile-dropdown" id="profileDropdown">
+                            <div style="padding:10px 14px;border-bottom:1px solid var(--border);">
+                                <div style="font-weight:600;font-size:13px;">${currentUser.username}</div>
+                                <div style="margin-top:4px;"><span class="role-badge role-${currentUser.role}">${roleLabel}</span></div>
+                            </div>
+                            <div class="profile-dropdown-item" onclick="showProfile()">👤 My Profile</div>
+                            <div class="profile-dropdown-item" onclick="showPage('bookmarks')">🔖 Bookmarks</div>
+                            <div class="profile-dropdown-item" onclick="showPage('history')">🕒 History</div>
+                            ${authorLink}
+                            ${adminLink}
+                            <div class="profile-dropdown-item" onclick="showPage('settings')">⚙️ Settings</div>
+                            <div class="profile-dropdown-item logout" onclick="logout()">🚪 Logout</div>
+                        </div>
+                    </div>
+                `;
+
+                if (menuBookmark) menuBookmark.style.display = 'flex';
+                if (menuHistory)  menuHistory.style.display  = 'flex';
+                if (menuAdmin)    menuAdmin.style.display    = currentUser.role === 'admin' ? 'flex' : 'none';
+                if (menuAuthor)   menuAuthor.style.display   = (currentUser.role === 'author' || currentUser.role === 'admin') ? 'flex' : 'none';
+            } else {
+                userInfo.innerHTML = `
+                    <button class="btn btn-secondary" onclick="showLoginModal()">Login</button>
+                    <button class="btn btn-primary"   onclick="showSignupModal()">Sign Up</button>
+                `;
+                if (menuBookmark) menuBookmark.style.display = 'none';
+                if (menuHistory)  menuHistory.style.display  = 'none';
+                if (menuAdmin)    menuAdmin.style.display    = 'none';
+                if (menuAuthor)   menuAuthor.style.display   = 'none';
+            }
+        }
+
+        function toggleProfileDropdown() {
+            const dropdown = document.getElementById('profileDropdown');
+            dropdown.classList.toggle('show');
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            updateUserUI();
+            showHome();
+        }
+
+        // ==================== SEARCH ====================
+        function searchManga() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            if (!query) return;
+            
+            const results = mangaData.filter(m => 
+                m.title.toLowerCase().includes(query) || 
+                m.genre.toLowerCase().includes(query)
+            );
+            
+            let html = `
+                <div class="container">
+                    <h2 style="margin-bottom:15px;">Search Results for "${query}"</h2>
+            `;
+            
+            if (results.length === 0) {
+                html += `<p style="text-align:center; padding:40px;">No results found</p>`;
+            } else {
+                html += `<div class="manga-grid">`;
+                results.forEach(manga => {
+                    html += createMangaCard(manga);
+                });
+                html += `</div>`;
+            }
+            
+            html += `</div>`;
+            document.getElementById('mainContent').innerHTML = html;
+        }
+
+        function filterByGenre(genre) {
+            const results = mangaData.filter(m => m.genre.includes(genre));
+            
+            let html = `
+                <div class="container">
+                    <h2 style="margin-bottom:15px;">${genre} Manga</h2>
+                    <div class="manga-grid">
+                        ${results.map(m => createMangaCard(m)).join('')}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('mainContent').innerHTML = html;
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num;
+        }
+
+
+        // ═══════════════════════════════════════════════
+        // AUTHOR STUDIO
+        // ═══════════════════════════════════════════════
+        let _authorCoverB64  = null;
+        let _authorBannerB64 = null;
+
+        async function handleAuthorCoverUpload(input) {
+            const file = input.files[0]; if (!file) return;
+            _authorCoverB64 = await _fileToB64(file);
+            const prev = document.getElementById('authorCoverPreview');
+            if (prev) prev.src = _authorCoverB64;
+            document.getElementById('authorCoverFile').textContent = '✅ ' + file.name;
+            document.getElementById('authorCoverUrl').value = '';
+        }
+
+        async function handleAuthorBannerUpload(input) {
+            const file = input.files[0]; if (!file) return;
+            _authorBannerB64 = await _fileToB64(file);
+            const prev = document.getElementById('authorBannerPreview');
+            if (prev) prev.src = _authorBannerB64;
+            document.getElementById('authorBannerFile').textContent = '✅ ' + file.name;
+            document.getElementById('authorBannerUrl').value = '';
+        }
+
+        function showAuthorStudio(tab='my-series') {
+            if (!currentUser || (currentUser.role !== 'author' && currentUser.role !== 'admin')) {
+                alert('Author or Admin access required'); showLoginModal(); return;
+            }
+
+            const myManga = mangaData.filter(m => m.authorId === currentUser.username);
+            const totalViews = myManga.reduce((s, m) => s + (m.views || 0), 0);
+            const totalChapters = myManga.reduce((s, m) => s + m.chapters.length, 0);
+
+            const uploadZone = (previewId, btnId, urlId, uploadFn, aspectStyle, placeholderSrc) => `
+                <label for="${btnId}Input" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+                    padding:14px;border:2px dashed var(--border);border-radius:10px;cursor:pointer;
+                    background:var(--bg);transition:border-color 0.2s;text-align:center;"
+                    onmouseover="this.style.borderColor='#ffaa00'" onmouseout="this.style.borderColor='var(--border)'">
+                    <img id="${previewId}" src="${placeholderSrc}" style="${aspectStyle};object-fit:cover;border-radius:6px;border:1px solid var(--border);" onerror="this.style.opacity=0.2">
+                    <span style="font-size:13px;color:#ffaa00;font-weight:600;">⬆ Upload Image</span>
+                    <span id="${btnId}" style="font-size:11px;color:var(--text-secondary);">or paste URL below</span>
+                    <input id="${btnId}Input" type="file" accept="image/*" style="display:none;" onchange="${uploadFn}(this)">
+                </label>`;
+
+            const seriesRows = myManga.length === 0
+                ? '<p style="color:var(--text-secondary);text-align:center;padding:30px 0;">You have not published any series yet.</p>'
+                : myManga.map(m => `
+                    <div style="display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+                        <img src="${m.cover}" style="width:46px;height:60px;object-fit:cover;border-radius:4px;flex-shrink:0;" onerror="this.style.visibility='hidden'">
+                        <div style="flex:1;min-width:120px;">
+                            <div style="font-weight:600;">${m.title}</div>
+                            <div style="font-size:12px;color:var(--text-secondary);">${m.type} · ${m.genre} · ⭐${m.rating} · ${m.chapters.length} ch · 👁 ${formatNumber(m.views)}</div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button class="btn btn-secondary" style="font-size:12px;padding:6px 10px;" onclick="adminEditManga(${m.id})">✏️ Edit</button>
+                            <button class="btn btn-danger"    style="font-size:12px;padding:6px 10px;" onclick="authorDeleteManga(${m.id})">🗑️</button>
+                        </div>
+                    </div>`).join('');
+
+            const publishTab = `
+                <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:24px;">
+                    <h3 style="margin:0 0 20px;color:#ffaa00;">🆕 Publish New Series</h3>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;">
+                        <div>
+                            <label style="font-size:12px;color:var(--text-secondary);">Title *</label>
+                            <input id="autTitle" type="text" placeholder="My Amazing Manga"
+                                style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                        </div>
+                        <div>
+                            <label style="font-size:12px;color:var(--text-secondary);">Type</label>
+                            <select id="autType" style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                                <option value="manga">Manga</option><option value="manhwa">Manhwa</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:12px;color:var(--text-secondary);">Genre</label>
+                            <input id="autGenre" type="text" placeholder="Action, Fantasy…"
+                                style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                        </div>
+                        <div>
+                            <label style="font-size:12px;color:var(--text-secondary);">Rating (optional)</label>
+                            <input id="autRating" type="number" placeholder="4.5" min="0" max="5" step="0.1"
+                                style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+                        </div>
+                    </div>
+                    <div style="margin-top:14px;">
+                        <label style="font-size:12px;color:var(--text-secondary);">Description</label>
+                        <textarea id="autDesc" placeholder="What is your story about?"
+                            style="width:100%;padding:10px;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);height:90px;resize:vertical;"></textarea>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;">
+                        <div>
+                            <label style="font-size:13px;font-weight:600;">Cover Image <span style="color:var(--text-secondary);font-weight:400;font-size:11px;">300×400px</span></label>
+                            ${uploadZone('authorCoverPreview','authorCoverFile','authorCoverUrl','handleAuthorCoverUpload','width:100px;height:135px','https://via.placeholder.com/100x135/1a1a1a/ffaa00?text=Cover')}
+                            <input id="authorCoverUrl" type="text" placeholder="…or paste image URL"
+                                style="width:100%;padding:8px 10px;margin-top:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;"
+                                oninput="document.getElementById('authorCoverPreview').src=this.value;_authorCoverB64=null;">
+                        </div>
+                        <div>
+                            <label style="font-size:13px;font-weight:600;">Banner Image <span style="color:var(--text-secondary);font-weight:400;font-size:11px;">1200×400px</span></label>
+                            ${uploadZone('authorBannerPreview','authorBannerFile','authorBannerUrl','handleAuthorBannerUpload','width:100%;height:80px','https://via.placeholder.com/300x80/1a1a1a/ffaa00?text=Banner')}
+                            <input id="authorBannerUrl" type="text" placeholder="…or paste image URL"
+                                style="width:100%;padding:8px 10px;margin-top:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;"
+                                oninput="document.getElementById('authorBannerPreview').src=this.value;_authorBannerB64=null;">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" style="margin-top:20px;width:100%;padding:14px;font-size:15px;background:#ffaa00;color:#000;" onclick="authorPublishSeries()">
+                        🚀 Publish Series
+                    </button>
+                </div>`;
+
+            document.getElementById('mainContent').innerHTML = `
+                <div style="max-width:900px;margin:0 auto;padding:20px 16px 60px;">
+                    <!-- Header -->
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+                        <div>
+                            <h1 style="margin:0;font-size:24px;">✍️ Author Studio</h1>
+                            <p style="color:var(--text-secondary);margin:4px 0 0;font-size:13px;">Welcome back, <strong style="color:#ffaa00;">${currentUser.username}</strong></p>
+                        </div>
+                        <button class="btn btn-secondary" onclick="showHome()">← Back to Site</button>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="admin-stats" style="margin-bottom:24px;">
+                        <div class="stat-card"><h3>My Series</h3><div class="number">${myManga.length}</div></div>
+                        <div class="stat-card"><h3>Total Chapters</h3><div class="number">${totalChapters}</div></div>
+                        <div class="stat-card"><h3>Total Views</h3><div class="number">${formatNumber(totalViews)}</div></div>
+                    </div>
+
+                    <!-- Tab bar -->
+                    <div class="dash-tabs">
+                        <div class="dash-tab ${tab==='my-series'?'active':''}" onclick="showAuthorStudio('my-series')">📋 My Series (${myManga.length})</div>
+                        <div class="dash-tab ${tab==='publish'  ?'active':''}" onclick="showAuthorStudio('publish')">🆕 Publish New</div>
+                    </div>
+
+                    ${tab === 'my-series' ? `
+                        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;">
+                            <h3 style="margin:0 0 16px;color:var(--text-secondary);font-size:13px;text-transform:uppercase;letter-spacing:1px;">Your Published Series</h3>
+                            ${seriesRows}
+                        </div>` : publishTab}
+                </div>`;
+
+            _authorCoverB64 = null; _authorBannerB64 = null;
+        }
+
+        async function authorPublishSeries() {
+            const title = document.getElementById('autTitle').value.trim();
+            if (!title) { alert('Title is required'); return; }
+            const type   = document.getElementById('autType').value;
+            const genre  = document.getElementById('autGenre').value.trim() || 'Action';
+            const rating = parseFloat(document.getElementById('autRating').value) || 4.0;
+            const desc   = document.getElementById('autDesc').value.trim() || 'No description available.';
+            const cover  = _authorCoverB64 || document.getElementById('authorCoverUrl').value.trim()
+                         || `https://via.placeholder.com/300x400/1a1a1a/ffaa00?text=${encodeURIComponent(title)}`;
+            const banner = _authorBannerB64 || document.getElementById('authorBannerUrl').value.trim()
+                         || `https://via.placeholder.com/1200x400/1a1a1a/ffaa00?text=${encodeURIComponent(title)}`;
+            const newId  = mangaData.length ? Math.max(...mangaData.map(m => m.id)) + 1 : 1;
+            mangaData.push({ id: newId, title, type, genre, cover, banner, rating, views: 0, bookmarks: 0, description: desc, chapters: [], authorId: currentUser.username });
+            await saveAllData();
+            _authorCoverB64 = null; _authorBannerB64 = null;
+            alert('✅ "' + title + '" published! You can now add chapters from My Series.');
+            showAuthorStudio('my-series');
+        }
+
+        async function authorDeleteManga(id) {
+            const m = mangaData.find(x => x.id === id);
+            if (!m) return;
+            if (m.authorId !== currentUser.username && currentUser.role !== 'admin') {
+                alert('You can only delete your own series.'); return;
+            }
+            if (!confirm('Delete "' + m.title + '"? This cannot be undone.')) return;
+            mangaData = mangaData.filter(x => x.id !== id);
+            await saveAllData();
+            showAuthorStudio('my-series');
+        }
+
+
+        // ════════════════════════════════════
+        // HISTORY PAGE
+        // ════════════════════════════════════
+        function showHistory() {
+            if (!currentUser) { alert('Please login to view history'); showLoginModal(); return; }
+            const raw = currentUser.history || [];
+            // Normalise to object format
+            const entries = raw.map(h =>
+                typeof h === 'string'
+                    ? { mangaId: parseInt(h.split(':')[0]), chapterId: h.split(':')[1], ts: null }
+                    : h
+            );
+
+            const rows = entries.length === 0
+                ? '<p style="color:var(--text-secondary);text-align:center;padding:40px 0;">Your reading history is empty.</p>'
+                : entries.map(e => {
+                    const m  = mangaData.find(x => x.id === e.mangaId);
+                    if (!m) return '';
+                    const ch = m.chapters.find(c => c.id === e.chapterId);
+                    const timeAgo = e.ts ? _timeAgo(e.ts) : '';
+                    return `
+                        <div class="history-card" onclick="readChapter(${m.id}, '${e.chapterId}')">
+                            <img class="history-thumb" src="${m.cover}" onerror="this.src='https://via.placeholder.com/46x62'">
+                            <div style="flex:1;min-width:0;">
+                                <div style="font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.title}</div>
+                                <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">${ch ? ch.title : 'Chapter ' + e.chapterId}</div>
+                                ${timeAgo ? `<div style="font-size:11px;color:var(--border);margin-top:3px;">🕒 ${timeAgo}</div>` : ''}
+                            </div>
+                            <div style="font-size:11px;padding:4px 10px;border-radius:6px;background:rgba(0,242,254,0.1);color:var(--primary);white-space:nowrap;">Continue →</div>
+                        </div>`;
+                }).filter(Boolean).join('');
+
+            document.getElementById('mainContent').innerHTML = `
+                <div style="max-width:720px;margin:0 auto;padding:24px 16px 60px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+                        <h2 style="margin:0;">🕒 Reading History</h2>
+                        ${entries.length > 0 ? `<button class="btn btn-danger" style="font-size:13px;" onclick="clearHistory()">🗑️ Clear All</button>` : ''}
+                    </div>
+                    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:20px;">
+                        ${rows}
+                    </div>
+                </div>`;
+        }
+
+        async function clearHistory() {
+            if (!confirm('Clear all reading history?')) return;
+            currentUser.history = [];
+            const uIdx = users.findIndex(u => u.username === currentUser.username);
+            if (uIdx !== -1) users[uIdx].history = [];
+            await saveAllData();
+            showHistory();
+        }
+
+        function _timeAgo(ts) {
+            const diff = Date.now() - ts;
+            const m = Math.floor(diff / 60000);
+            if (m < 1)  return 'Just now';
+            if (m < 60) return m + 'm ago';
+            const h = Math.floor(m / 60);
+            if (h < 24) return h + 'h ago';
+            const d = Math.floor(h / 24);
+            if (d < 30) return d + 'd ago';
+            return Math.floor(d / 30) + 'mo ago';
+        }
+
+        // ════════════════════════════════════
+        // SETTINGS PAGE
+        // ════════════════════════════════════
+        function showSettings(tab) {
+            if (!currentUser) { alert('Please login to access settings'); showLoginModal(); return; }
+            tab = tab || 'account';
+
+            const tabs = [
+                { id: 'account',   icon: '👤', label: 'Account'   },
+                { id: 'security',  icon: '🔒', label: 'Security'  },
+                { id: 'avatar',    icon: '🖼️', label: 'Avatar'    },
+                { id: 'history',   icon: '🕒', label: 'History'   },
+            ];
+
+            const tabBar = tabs.map(t => `
+                <button onclick="showSettings('${t.id}')"
+                    style="padding:9px 18px;border-radius:20px;border:1px solid ${tab===t.id?'var(--primary)':'var(--border)'};
+                           background:${tab===t.id?'var(--primary)':'var(--bg-card)'};
+                           color:${tab===t.id?'#000':'var(--text)'};
+                           font-size:13px;cursor:pointer;transition:all 0.2s;white-space:nowrap;">
+                    ${t.icon} ${t.label}
+                </button>`).join('');
+
+            let content = '';
+
+            if (tab === 'account') {
+                content = `
+                <div class="settings-section">
+                    <h3>👤 Change Username</h3>
+                    <label style="font-size:13px;color:var(--text-secondary);">Current username</label>
+                    <div style="font-size:15px;font-weight:600;margin:6px 0 14px;">${currentUser.username}</div>
+                    <label style="font-size:13px;">New Username</label>
+                    <input id="setNewUsername" class="settings-input" type="text" placeholder="Enter new username" maxlength="24">
+                    <label style="font-size:13px;margin-top:12px;display:block;">Confirm Password</label>
+                    <input id="setUsernamePass" class="settings-input" type="password" placeholder="Your current password">
+                    <div id="usernameMsg" class="settings-msg"></div>
+                    <button class="settings-save primary" onclick="saveUsername()">Save Username</button>
+                </div>
+                <div class="settings-section">
+                    <h3>📧 Account Info</h3>
+                    <div class="settings-row">
+                        <div><label>Email</label><div class="hint">${currentUser.email || 'Not set'}</div></div>
+                    </div>
+                    <div class="settings-row">
+                        <div><label>Role</label><div class="hint"><span class="role-badge role-${currentUser.role}">${currentUser.role}</span></div></div>
+                    </div>
+                    <div class="settings-row">
+                        <div><label>Member since</label><div class="hint">${currentUser.joinDate || 'Legacy account'}</div></div>
+                    </div>
+                </div>`;
+            }
+
+            if (tab === 'security') {
+                content = `
+                <div class="settings-section">
+                    <h3>🔒 Change Password</h3>
+                    <label style="font-size:13px;">Current Password</label>
+                    <input id="setOldPass"  class="settings-input danger" type="password" placeholder="Current password">
+                    <label style="font-size:13px;margin-top:12px;display:block;">New Password</label>
+                    <input id="setNewPass"  class="settings-input" type="password" placeholder="New password (min 6 chars)">
+                    <label style="font-size:13px;margin-top:12px;display:block;">Confirm New Password</label>
+                    <input id="setNewPass2" class="settings-input" type="password" placeholder="Repeat new password">
+                    <div id="passMsg" class="settings-msg"></div>
+                    <button class="settings-save primary" onclick="savePassword()">Update Password</button>
+                </div>
+                <div class="settings-section">
+                    <h3 style="color:var(--danger);">⚠️ Danger Zone</h3>
+                    <div class="settings-row" style="flex-direction:column;align-items:flex-start;">
+                        <label>Delete Account</label>
+                        <div class="hint" style="margin-bottom:10px;">Permanently removes your account and all data. This cannot be undone.</div>
+                        <button class="settings-save danger" style="width:auto;padding:10px 20px;margin-top:0;" onclick="deleteAccount()">🗑️ Delete My Account</button>
+                    </div>
+                </div>`;
+            }
+
+            if (tab === 'avatar') {
+                content = `
+                <div class="settings-section">
+                    <h3>🖼️ Profile Picture</h3>
+                    <div style="display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap;">
+                        <div style="text-align:center;">
+                            <img id="settingsAvatarPreview" src="${currentUser.pfp || 'https://via.placeholder.com/100/1a1a1a/00f2fe?text=' + currentUser.username.substring(0,2).toUpperCase()}"
+                                style="width:100px;height:100px;border-radius:50%;object-fit:cover;border:3px solid var(--primary);display:block;margin:0 auto 10px;">
+                            <span style="font-size:12px;color:var(--text-secondary);">Current</span>
+                        </div>
+                        <div style="flex:1;min-width:220px;">
+                            <label for="settingsAvatarFile" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px;
+                                border:2px dashed var(--border);border-radius:10px;cursor:pointer;background:var(--bg);transition:border-color 0.2s;"
+                                onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">
+                                <span style="font-size:28px;">📷</span>
+                                <span style="color:var(--primary);font-weight:600;font-size:13px;">Upload New Photo</span>
+                                <input id="settingsAvatarFile" type="file" accept="image/*" style="display:none;" onchange="previewSettingsAvatar(this)">
+                            </label>
+                            <label style="font-size:13px;margin-top:14px;display:block;">Or paste image URL</label>
+                            <input id="settingsAvatarUrl" class="settings-input" type="text" placeholder="https://example.com/photo.jpg"
+                                oninput="document.getElementById('settingsAvatarPreview').src=this.value">
+                        </div>
+                    </div>
+                    <div id="avatarMsg" class="settings-msg"></div>
+                    <button class="settings-save primary" onclick="saveSettingsAvatar()">Save Profile Picture</button>
+                </div>`;
+            }
+
+            if (tab === 'history') {
+                const raw = currentUser.history || [];
+                const entries = raw.map(h =>
+                    typeof h === 'string'
+                        ? { mangaId: parseInt(h.split(':')[0]), chapterId: h.split(':')[1], ts: null }
+                        : h
+                );
+                const rows = entries.length === 0
+                    ? '<p style="color:var(--text-secondary);text-align:center;padding:30px 0;">No reading history yet.</p>'
+                    : entries.map(e => {
+                        const m  = mangaData.find(x => x.id === e.mangaId);
+                        if (!m) return '';
+                        const ch = m.chapters.find(c => c.id === e.chapterId);
+                        return `
+                            <div class="history-card" onclick="readChapter(${m.id},'${e.chapterId}')">
+                                <img class="history-thumb" src="${m.cover}" onerror="this.src='https://via.placeholder.com/46x62'">
+                                <div style="flex:1;min-width:0;">
+                                    <div style="font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.title}</div>
+                                    <div style="font-size:12px;color:var(--text-secondary);">${ch ? ch.title : e.chapterId}</div>
+                                    ${e.ts ? `<div style="font-size:11px;color:var(--border);margin-top:2px;">🕒 ${_timeAgo(e.ts)}</div>` : ''}
+                                </div>
+                                <span style="font-size:18px;color:var(--text-secondary);">›</span>
+                            </div>`;
+                    }).filter(Boolean).join('');
+
+                content = `
+                <div class="settings-section">
+                    <h3>🕒 Reading History <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-secondary);">(${entries.length} entries)</span></h3>
+                    ${rows}
+                    ${entries.length > 0 ? `
+                    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+                        <button class="settings-save danger" style="width:auto;padding:10px 20px;margin-top:0;" onclick="clearHistory()">🗑️ Clear All History</button>
+                    </div>` : ''}
+                </div>`;
+            }
+
+            document.getElementById('mainContent').innerHTML = `
+                <div class="settings-wrap">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:10px;">
+                        <h2 style="margin:0;">⚙️ Settings</h2>
+                        <button class="btn btn-secondary" onclick="showProfile()">← Back to Profile</button>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;">${tabBar}</div>
+                    ${content}
+                </div>`;
+        }
+
+        // ── Settings helpers ──────────────────────────
+        async function previewSettingsAvatar(input) {
+            const file = input.files[0]; if (!file) return;
+            const b64 = await _fileToB64(file);
+            document.getElementById('settingsAvatarPreview').src = b64;
+            document.getElementById('settingsAvatarUrl').value = '';
+            input._b64 = b64;
+        }
+
+        function _showMsg(id, text, isOk) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = text;
+            el.className = 'settings-msg ' + (isOk ? 'ok' : 'err');
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 4000);
+        }
+
+        async function saveUsername() {
+            const newName = document.getElementById('setNewUsername').value.trim();
+            const pass    = document.getElementById('setUsernamePass').value;
+            if (!newName)                  { _showMsg('usernameMsg', 'Please enter a new username', false); return; }
+            if (newName === currentUser.username) { _showMsg('usernameMsg', 'That is already your username', false); return; }
+            if (newName.length < 3)        { _showMsg('usernameMsg', 'Username must be at least 3 characters', false); return; }
+            if (!/^[a-zA-Z0-9_]+$/.test(newName)) { _showMsg('usernameMsg', 'Only letters, numbers, and _ allowed', false); return; }
+            if (pass !== currentUser.password)    { _showMsg('usernameMsg', 'Incorrect password', false); return; }
+            if (users.find(u => u.username === newName)) { _showMsg('usernameMsg', 'Username already taken', false); return; }
+
+            const uIdx = users.findIndex(u => u.username === currentUser.username);
+            if (uIdx !== -1) users[uIdx].username = newName;
+            currentUser.username = newName;
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            await saveAllData();
+            updateUserUI();
+            _showMsg('usernameMsg', '✅ Username updated to "' + newName + '"', true);
+        }
+
+        async function savePassword() {
+            const oldPass  = document.getElementById('setOldPass').value;
+            const newPass  = document.getElementById('setNewPass').value;
+            const newPass2 = document.getElementById('setNewPass2').value;
+            if (oldPass !== currentUser.password) { _showMsg('passMsg', 'Current password is incorrect', false); return; }
+            if (newPass.length < 6)               { _showMsg('passMsg', 'New password must be at least 6 characters', false); return; }
+            if (newPass !== newPass2)              { _showMsg('passMsg', 'Passwords do not match', false); return; }
+            if (newPass === oldPass)               { _showMsg('passMsg', 'New password must be different from current', false); return; }
+
+            const uIdx = users.findIndex(u => u.username === currentUser.username);
+            if (uIdx !== -1) users[uIdx].password = newPass;
+            currentUser.password = newPass;
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            await saveAllData();
+            _showMsg('passMsg', '✅ Password updated successfully!', true);
+            document.getElementById('setOldPass').value = '';
+            document.getElementById('setNewPass').value = '';
+            document.getElementById('setNewPass2').value = '';
+        }
+
+        async function saveSettingsAvatar() {
+            const fileInput = document.getElementById('settingsAvatarFile');
+            const urlInput  = document.getElementById('settingsAvatarUrl');
+            const newPfp = (fileInput && fileInput._b64) || (urlInput && urlInput.value.trim());
+            if (!newPfp) { _showMsg('avatarMsg', 'Please upload a photo or enter a URL', false); return; }
+            const uIdx = users.findIndex(u => u.username === currentUser.username);
+            if (uIdx !== -1) users[uIdx].pfp = newPfp;
+            currentUser.pfp = newPfp;
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            await saveAllData();
+            updateUserUI();
+            _showMsg('avatarMsg', '✅ Profile picture updated!', true);
+        }
+
+        async function deleteAccount() {
+            const pass = prompt('Enter your password to confirm account deletion:');
+            if (pass === null) return;
+            if (pass !== currentUser.password) { alert('Incorrect password. Account not deleted.'); return; }
+            if (!confirm('This will permanently delete your account. Are you absolutely sure?')) return;
+            users = users.filter(u => u.username !== currentUser.username);
+            await saveAllData();
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            updateUserUI();
+            showHome();
+            alert('Your account has been deleted.');
+        }
+
+        function showPage(page) {
+            if (page === 'home')      showHome();
+            else if (page === 'manga')      showManga();
+            else if (page === 'manhwa')     showManhwa();
+            else if (page === 'bookmarks')  showBookmarks();
+            else if (page === 'history')    showHistory();
+            else if (page === 'settings')   showSettings();
+            else if (page === 'admin')      showAdmin();
+            else if (page === 'author')     showAuthorStudio();
+            document.getElementById('menuDropdown')?.classList.remove('show');
+        }
+
+        // Initialize — load persistent shared data, then render
+        loadAllData();
+    </script>
+</body>
+</html>
